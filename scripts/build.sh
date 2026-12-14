@@ -72,8 +72,20 @@ mkdir -p gdb-src
 cd gdb-src
 
 echo "Downloading GDB source..."
-wget -q https://ftp.gnu.org/gnu/gdb/gdb-${gdb_latest_rls}.tar.xz
-if test $? -ne 0; then
+# ftp.gnu.org occasionally drops a connection; retry before giving up.
+dl_ok=0
+for attempt in 1 2 3 4 5; do
+    rm -f gdb-${gdb_latest_rls}.tar.xz
+    wget -q --timeout=60 https://ftp.gnu.org/gnu/gdb/gdb-${gdb_latest_rls}.tar.xz
+    rc=$?
+    if test $rc -eq 0; then
+        dl_ok=1
+        break
+    fi
+    echo "Download attempt ${attempt} failed (wget exit ${rc}), retrying..."
+    sleep $((attempt * 15))
+done
+if test $dl_ok -ne 1; then
     echo "Failed to download GDB source"
     exit 1
 fi
